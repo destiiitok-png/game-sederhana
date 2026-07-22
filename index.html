@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Game Tangkap Bintang</title>
+  <style>
+
+    /* ========== TAMPILAN UMUM ========== */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #0f172a;
+      color: white;
+      font-family: 'Arial', sans-serif;
+      text-align: center;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+    }
+
+    /* ========== JUDUL ========== */
+    h1 {
+      font-size: 28px;
+      margin-bottom: 4px;
+      color: #fbbf24;
+      text-shadow: 0 0 10px #fbbf24;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: #94a3b8;
+      margin-bottom: 16px;
+    }
+
+    /* ========== PAPAN SKOR ========== */
+    .scoreboard {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .score-box {
+      background: #1e293b;
+      border: 2px solid #334155;
+      border-radius: 12px;
+      padding: 10px 20px;
+      min-width: 100px;
+    }
+
+    .score-label {
+      font-size: 12px;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .score-value {
+      font-size: 28px;
+      font-weight: bold;
+      color: #fbbf24;
+    }
+
+    #timeValue {
+      color: #34d399;
+    }
+
+    #timeValue.warning {
+      color: #ef4444;
+      animation: blink 0.5s infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.3; }
+    }
+
+    /* ========== AREA BERMAIN ========== */
+    #gameArea {
+      width: min(95vw, 440px);
+      height: 55vh;
+      max-height: 480px;
+      background: #1e293b;
+      border: 3px solid #334155;
+      border-radius: 20px;
+      position: relative;
+      overflow: hidden;
+      cursor: crosshair;
+      margin-bottom: 16px;
+    }
+
+    /* ========== TARGET / BINTANG ========== */
+    .target {
+      position: absolute;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      cursor: pointer;
+      transition: transform 0.1s;
+      animation: muncul 0.2s ease-out;
+      touch-action: manipulation;
+      user-select: none;
+      box-shadow: 0 0 14px rgba(255,255,255,0.2);
+    }
+
+    .target:active {
+      transform: scale(0.8);
+    }
+
+    @keyframes muncul {
+      from { transform: scale(0); opacity: 0; }
+      to   { transform: scale(1); opacity: 1; }
+    }
+
+    /* warna target berdasarkan poin */
+    .target.poin1  { background: #1d4ed8; border: 3px solid #60a5fa; }
+    .target.poin2  { background: #15803d; border: 3px solid #4ade80; }
+    .target.poin3  { background: #b91c1c; border: 3px solid #f87171; }
+    .target.poin5  { background: #7c3aed; border: 3px solid #c084fc; }
+
+    /* ========== EFEK POIN ========== */
+    .efek-poin {
+      position: absolute;
+      font-size: 22px;
+      font-weight: bold;
+      color: #fbbf24;
+      pointer-events: none;
+      animation: terbang 0.8s ease-out forwards;
+      z-index: 10;
+    }
+
+    @keyframes terbang {
+      0%   { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-60px) scale(1.3); }
+    }
+
+    /* ========== LAYAR MENU & HASIL ========== */
+    .overlay {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(15, 23, 42, 0.93);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      border-radius: 18px;
+      z-index: 20;
+    }
+
+    .overlay h2 {
+      font-size: 26px;
+      color: #fbbf24;
+    }
+
+    .overlay p {
+      font-size: 15px;
+      color: #94a3b8;
+      max-width: 280px;
+      line-height: 1.5;
+    }
+
+    .hasil-info {
+      background: #0f172a;
+      border-radius: 12px;
+      padding: 12px 24px;
+      font-size: 18px;
+    }
+
+    /* ========== TOMBOL ========== */
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 14px 28px;
+      font-size: 17px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      touch-action: manipulation;
+    }
+
+    .btn:active {
+      transform: scale(0.95);
+      opacity: 0.85;
+    }
+
+    .btn-mulai  { background: #22c55e; color: white; }
+    .btn-ulang  { background: #3b82f6; color: white; }
+    .btn-jeda   { background: #f59e0b; color: white; }
+
+    /* ========== LEVEL BADGE ========== */
+    .level-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: #334155;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 13px;
+      color: #94a3b8;
+    }
+
+    /* ========== PANDUAN WARNA ========== */
+    .panduan {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      font-size: 13px;
+      color: #94a3b8;
+      margin-top: 4px;
+    }
+
+    .panduan-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+  </style>
+</head>
+<body>
+
+  <h1>⭐ Tangkap Bintang</h1>
+  <p class="subtitle">Sentuh target sebelum menghilang!</p>
+
+  <!-- Papan Skor -->
+  <div class="scoreboard">
+    <div class="score-box">
+      <div class="score-label">Skor</div>
+      <div class="score-value" id="skorValue">0</div>
+    </div>
+    <div class="score-box">
+      <div class="score-label">Waktu</div>
+      <div class="score-value" id="timeValue">30</div>
+    </div>
+    <div class="score-box">
+      <div class="score-label">Tertinggi</div>
+      <div class="score-value" id="highValue">0</div>
+    </div>
+  </div>
+
+  <!-- Area Game -->
+  <div id="gameArea">
+
+    <!-- Badge Level -->
+    <div class="level-badge" id="levelBadge">Level 1</div>
+
+    <!-- Overlay Menu Awal -->
+    <div class="overlay" id="overlayMenu">
+      <h2>⭐ Tangkap Bintang</h2>
+      <p>Sentuh lingkaran yang muncul sebelum menghilang. Target berwarna berbeda punya poin berbeda!</p>
+      <div class="panduan">
+        <span class="panduan-item"><span class="dot" style="background:#60a5fa"></span> +1</span>
+        <span class="panduan-item"><span class="dot" style="background:#4ade80"></span> +2</span>
+        <span class="panduan-item"><span class="dot" style="background:#f87171"></span> +3</span>
+        <span class="panduan-item"><span class="dot" style="background:#c084fc"></span> +5</span>
+      </div>
+      <button class="btn btn-mulai" onclick="mulaiGame()">▶ Mulai Game</button>
+    </div>
+
+    <!-- Overlay Game Selesai -->
+    <div class="overlay" id="overlaySelesai" style="display:none">
+      <h2>⏰ Waktu Habis!</h2>
+      <div class="hasil-info">
+        <div>Skor: <strong id="hasilSkor">0</strong></div>
+        <div>Tertinggi: <strong id="hasilHigh">0</strong></div>
+        <div>Level dicapai: <strong id="hasilLevel">1</strong></div>
+      </div>
+      <button class="btn btn-ulang" onclick="mulaiGame()">🔄 Main Lagi</button>
+    </div>
+
+    <!-- Overlay Jeda -->
+    <div class="overlay" id="overlayJeda" style="display:none">
+      <h2>⏸ Dijeda</h2>
+      <button class="btn btn-mulai" onclick="lanjutGame()">▶ Lanjut</button>
+    </div>
+
+  </div><!-- akhir gameArea -->
+
+  <!-- Tombol Jeda -->
+  <button class="btn btn-jeda" id="btnJeda"
+          style="display:none" onclick="jedaGame()">
+    ⏸ Jeda
+  </button>
+
+  <!-- Panduan warna -->
+  <div class="panduan" style="margin-top:12px">
+    <span class="panduan-item"><span class="dot" style="background:#60a5fa"></span> Biru = +1</span>
+    <span class="panduan-item"><span class="dot" style="background:#4ade80"></span> Hijau = +2</span>
+    <span class="panduan-item"><span class="dot" style="background:#f87171"></span> Merah = +3</span>
+    <span class="panduan-item"><span class="dot" style="background:#c084fc"></span> Ungu = +5</span>
+  </div>
+
+<script>
+
+  // ========== VARIABEL UTAMA ==========
+  let skor        = 0;
+  let highScore   = 0;
+  let waktu       = 30;
+  let level       = 1;
+  let sedangMain  = false;
+  let dijeda      = false;
+
+  let timerInterval  = null;
+  let spawnInterval  = null;
+  let targetTimeouts = [];
+
+  const gameArea       = document.getElementById('gameArea');
+  const skorEl         = document.getElementById('skorValue');
+  const timeEl         = document.getElementById('timeValue');
+  const highEl         = document.getElementById('highValue');
+  const levelBadge     = document.getElementById('levelBadge');
+  const overlayMenu    = document.getElementById('overlayMenu');
+  const overlaySelesai = document.getElementById('overlaySelesai');
+  const overlayJeda    = document.getElementById('overlayJeda');
+  const btnJeda        = document.getElementById('btnJeda');
+
+  // ========== KONFIGURASI LEVEL ==========
+  // makin tinggi level = spawn makin cepat, target hilang lebih cepat
+  function getConfig() {
+    return {
+      spawnJeda : Math.max(400, 1200 - (level - 1) * 150), // ms antar spawn
+      hidupLama : Math.max(700, 2000 - (level - 1) * 200), // ms target hidup
+    };
+  }
+
+  // ========== TIPE TARGET ==========
+  const tipeTarget = [
+    { kelas: 'poin1', emoji: '⭐', poin: 1, bobot: 50 },
+    { kelas: 'poin2', emoji: '💚', poin: 2, bobot: 30 },
+    { kelas: 'poin3', emoji: '🔥', poin: 3, bobot: 15 },
+    { kelas: 'poin5', emoji: '💜', poin: 5, bobot: 5  },
+  ];
+
+  // pilih tipe random berdasarkan bobot
+  function pilihTipe() {
+    const totalBobot = tipeTarget.reduce((a, b) => a + b.bobot, 0);
+    let acak = Math.random() * totalBobot;
+    for (const t of tipeTarget) {
+      acak -= t.bobot;
+      if (acak <= 0) return t;
+    }
+    return tipeTarget[0];
+  }
+
+  // ========== SPAWN TARGET ==========
+  function spawnTarget() {
+    if (!sedangMain || dijeda) return;
+
+    const tipe     = pilihTipe();
+    const config   = getConfig();
+    const areaW    = gameArea.clientWidth;
+    const areaH    = gameArea.clientHeight;
+    const ukuran   = 60;
+    const margin   = 10;
+
+    const x = margin + Math.random() * (areaW - ukuran - margin * 2);
+    const y = margin + Math.random() * (areaH - ukuran - margin * 2);
+
+    // buat elemen target
+    const el = document.createElement('div');
+    el.className = `target ${tipe.kelas}`;
+    el.textContent = tipe.emoji;
+    el.style.left  = x + 'px';
+    el.style.top   = y + 'px';
+
+    // klik / sentuh
+    el.addEventListener('pointerdown', () => {
+      if (!sedangMain || dijeda) return;
+      tambahSkor(tipe.poin, x, y);
+      el.remove();
+    });
+
+    gameArea.appendChild(el);
+
+    // otomatis hilang setelah beberapa ms
+    const t = setTimeout(() => {
+      if (el.parentNode) el.remove();
+    }, config.hidupLama);
+
+    targetTimeouts.push(t);
+  }
+
+  // ========== TAMBAH SKOR ==========
+  function tambahSkor(poin, x, y) {
+    skor += poin;
+    skorEl.textContent = skor;
+
+    // update level setiap 10 poin
+    const levelBaru = Math.floor(skor / 10) + 1;
+    if (levelBaru !== level) {
+      level = levelBaru;
+      levelBadge.textContent = 'Level ' + level;
+      // restart spawn dengan kecepatan baru
+      clearInterval(spawnInterval);
+      const cfg = getConfig();
+      spawnInterval = setInterval(spawnTarget, cfg.spawnJeda);
+    }
+
+    // tampilkan efek +poin
+    const efek = document.createElement('div');
+    efek.className = 'efek-poin';
+    efek.textContent = '+' + poin;
+    efek.style.left = (x + 15) + 'px';
+    efek.style.top  = y + 'px';
+    gameArea.appendChild(efek);
+    setTimeout(() => efek.remove(), 800);
+  }
+
+  // ========== MULAI GAME ==========
+  function mulaiGame() {
+    // reset semua
+    skor   = 0;
+    waktu  = 30;
+    level  = 1;
+    sedangMain = true;
+    dijeda = false;
+
+    skorEl.textContent  = '0';
+    timeEl.textContent  = '30';
+    levelBadge.textContent = 'Level 1';
+    timeEl.classList.remove('warning');
+
+    overlayMenu.style.display    = 'none';
+    overlaySelesai.style.display = 'none';
+    overlayJeda.style.display    = 'none';
+    btnJeda.style.display        = 'inline-block';
+
+    // hapus target lama
+    bersihkanTarget();
+
+    // mulai timer
+    timerInterval = setInterval(() => {
+      if (dijeda) return;
+      waktu--;
+      timeEl.textContent = waktu;
+
+      if (waktu <= 5) timeEl.classList.add('warning');
+      if (waktu <= 0) selesaiGame();
+    }, 1000);
+
+    // mulai spawn
+    const cfg = getConfig();
+    spawnInterval = setInterval(spawnTarget, cfg.spawnJeda);
+    spawnTarget(); // langsung spawn pertama
+  }
+
+  // ========== JEDA ==========
+  function jedaGame() {
+    if (!sedangMain) return;
+    dijeda = true;
+    overlayJeda.style.display = 'flex';
+  }
+
+  function lanjutGame() {
+    dijeda = false;
+    overlayJeda.style.display = 'none';
+  }
+
+  // ========== SELESAI ==========
+  function selesaiGame() {
+    sedangMain = false;
+    clearInterval(timerInterval);
+    clearInterval(spawnInterval);
+    bersihkanTarget();
+
+    if (skor > highScore) {
+      highScore = skor;
+      highEl.textContent = highScore;
+    }
+
+    document.getElementById('hasilSkor').textContent  = skor;
+    document.getElementById('hasilHigh').textContent  = highScore;
+    document.getElementById('hasilLevel').textContent = level;
+
+    btnJeda.style.display        = 'none';
+    overlaySelesai.style.display = 'flex';
+  }
+
+  // ========== BERSIHKAN TARGET ==========
+  function bersihkanTarget() {
+    targetTimeouts.forEach(clearTimeout);
+    targetTimeouts = [];
+    document.querySelectorAll('.target').forEach(el => el.remove());
+    document.querySelectorAll('.efek-poin').forEach(el => el.remove());
+  }
+
+</script>
+</body>
+  </html>
